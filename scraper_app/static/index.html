@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScrapeCraft — Python Web Scraper</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">⚡</div>
+        <div>
+          <h1>ScrapeCraft</h1>
+          <p class="muted">Web Scraper UI + CLI</p>
+        </div>
+      </div>
+
+      <section class="side-block">
+        <h3>Saved Presets</h3>
+        <div id="preset-list" class="side-list">
+          <p class="muted">No saved presets</p>
+        </div>
+      </section>
+
+      <section class="side-block">
+        <h3>Recent Runs</h3>
+        <div id="history-list" class="side-list">
+          <p class="muted">No scrapes yet</p>
+        </div>
+      </section>
+
+      <div class="side-footer">
+        <button id="btn-theme" class="btn btn-ghost btn-sm">☀️ Light Mode</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="card">
+        <div class="card-head">
+          <h2>Configure Scrape</h2>
+          <button id="btn-save-preset" type="button" class="btn btn-ghost btn-sm">💾 Save Preset</button>
+        </div>
+
+        <form id="scrape-form" class="form">
+          <div class="form-row">
+            <div class="field grow">
+              <label for="url">Target URL *</label>
+              <input type="url" id="url" placeholder="https://books.toscrape.com/" required />
+            </div>
+            <div class="field">
+              <label for="max-pages">Max Pages</label>
+              <input type="number" id="max-pages" min="1" max="50" value="1" />
+            </div>
+            <div class="field">
+              <label for="delay">Delay (sec)</label>
+              <input type="number" id="delay" min="0" max="30" step="0.1" value="0.5" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field grow">
+              <label for="item-selector">Repeating Item CSS Selector (optional)</label>
+              <input type="text" id="item-selector" placeholder="e.g. article.product_pod" />
+            </div>
+            <div class="field grow">
+              <label for="next-selector">Next Page Link Selector (optional)</label>
+              <input type="text" id="next-selector" placeholder="e.g. li.next a" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label>Custom Extraction Fields <span class="muted">(CSS selector or selector@attr like <code>a@href</code>, <code>img@src</code>)</span></label>
+              <button type="button" id="btn-add-field" class="btn btn-ghost btn-sm">+ Add Field</button>
+            </div>
+            <div id="fields-container" class="fields-list"></div>
+          </div>
+
+          <div class="form-footer">
+            <label class="checkbox-label">
+              <input type="checkbox" id="respect-robots" checked />
+              Respect <code>robots.txt</code>
+            </label>
+            <div class="actions">
+              <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+              <button type="submit" id="btn-run" class="btn btn-primary">▶ Run Scrape</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section id="results-card" class="card hidden">
+        <div class="card-head">
+          <div>
+            <h2 id="res-title">Scrape Results</h2>
+            <p id="res-meta" class="muted"></p>
+          </div>
+          <div class="actions">
+            <a id="dl-json" class="btn btn-ghost btn-sm" href="#">⬇ JSON</a>
+            <a id="dl-csv" class="btn btn-ghost btn-sm" href="#">⬇ CSV</a>
+            <a id="dl-md" class="btn btn-ghost btn-sm" href="#">⬇ Markdown</a>
+          </div>
+        </div>
+
+        <div class="tabs" id="result-tabs">
+          <button class="tab active" data-tab="records">Records (<span id="cnt-records">0</span>)</button>
+          <button class="tab" data-tab="tables">Tables (<span id="cnt-tables">0</span>)</button>
+          <button class="tab" data-tab="links">Links (<span id="cnt-links">0</span>)</button>
+          <button class="tab" data-tab="images">Images (<span id="cnt-images">0</span>)</button>
+          <button class="tab" data-tab="text">Text & Meta</button>
+          <button class="tab" data-tab="json">Raw JSON</button>
+        </div>
+
+        <div id="tab-content" class="tab-content"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
