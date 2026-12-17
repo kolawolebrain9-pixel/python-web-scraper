@@ -1,116 +1,176 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScrapeCraft — Python Web Scraper</title>
+  <title>HarvestLab — Web Extraction Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="layout">
+  <div class="shell">
+    <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-logo">⚡</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83" />
+          </svg>
+        </div>
         <div>
-          <h1>ScrapeCraft</h1>
-          <p class="muted">Web Scraper UI + CLI</p>
+          <span class="brand-title">HarvestLab</span>
+          <span class="brand-sub">Web Extraction Studio</span>
+        </div>
+        <button id="btn-theme" class="icon-btn ml-auto" title="Switch theme" aria-label="Switch theme"></button>
+      </div>
+
+      <div class="side-section">
+        <div class="side-head">
+          <span>Saved Recipes</span>
+          <span class="mono-count" id="preset-count">0</span>
+        </div>
+        <div id="preset-list" class="side-list">
+          <p class="side-empty">No saved recipes yet</p>
         </div>
       </div>
 
-      <section class="side-block">
-        <h3>Saved Presets</h3>
-        <div id="preset-list" class="side-list">
-          <p class="muted">No saved presets</p>
+      <div class="side-section grow-scroll">
+        <div class="side-head">
+          <span>Recent Extractions</span>
+          <span class="mono-count" id="history-count">0</span>
         </div>
-      </section>
-
-      <section class="side-block">
-        <h3>Recent Runs</h3>
         <div id="history-list" class="side-list">
-          <p class="muted">No scrapes yet</p>
+          <p class="side-empty">No runs yet</p>
         </div>
-      </section>
+      </div>
 
       <div class="side-footer">
-        <button id="btn-theme" class="btn btn-ghost btn-sm">☀️ Light Mode</button>
+        <span class="cap-pill" id="cap-js">Static + Trafilatura Ready</span>
+        <a class="text-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
       </div>
     </aside>
 
+    <!-- Main Workbench -->
     <main class="main">
-      <section class="card">
-        <div class="card-head">
-          <h2>Configure Scrape</h2>
-          <button id="btn-save-preset" type="button" class="btn btn-ghost btn-sm">💾 Save Preset</button>
-        </div>
+      <!-- Extraction Omnibox Card -->
+      <section class="panel omnibox-panel">
+        <form id="scrape-form" class="omnibox-form">
+          <div class="omni-row">
+            <div class="url-field">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <input type="url" id="url" placeholder="https://example.com/catalog or article URL" required />
+            </div>
 
-        <form id="scrape-form" class="form">
-          <div class="form-row">
-            <div class="field grow">
-              <label for="url">Target URL *</label>
-              <input type="url" id="url" placeholder="https://books.toscrape.com/" required />
+            <div class="mode-seg" role="group" aria-label="Extraction mode">
+              <button type="button" class="seg-btn active" data-mode="auto">Smart Auto</button>
+              <button type="button" class="seg-btn" data-mode="article">Article Reader</button>
+              <button type="button" class="seg-btn" data-mode="custom">Custom Rules</button>
             </div>
-            <div class="field">
-              <label for="max-pages">Max Pages</label>
-              <input type="number" id="max-pages" min="1" max="50" value="1" />
+
+            <button type="submit" id="btn-run" class="btn btn-primary">
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Extract</span>
+            </button>
+          </div>
+
+          <div class="omni-bar-sub">
+            <div class="omni-toggles">
+              <label class="inline-check"><input type="checkbox" id="auto-paginate" /> Auto-paginate</label>
+              <label class="inline-num">Max pages <input type="number" id="max-pages" min="1" max="50" value="1" /></label>
+              <label class="inline-num">Delay(s) <input type="number" id="delay" min="0" max="30" step="0.1" value="0.4" /></label>
+              <label class="inline-check"><input type="checkbox" id="respect-robots" checked /> Respect robots.txt</label>
+              <label class="inline-check" id="js-toggle-wrap"><input type="checkbox" id="render-js" /> Render JS</label>
             </div>
-            <div class="field">
-              <label for="delay">Delay (sec)</label>
-              <input type="number" id="delay" min="0" max="30" step="0.1" value="0.5" />
+
+            <div class="omni-actions">
+              <button type="button" id="btn-open-picker" class="btn btn-ghost btn-sm">
+                <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
+                <span>Pick Visually</span>
+              </button>
+              <button type="button" id="btn-toggle-rules" class="btn btn-ghost btn-sm">CSS Rules</button>
+              <button type="button" id="btn-toggle-save" class="btn btn-ghost btn-sm">Save Recipe</button>
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="field grow">
-              <label for="item-selector">Repeating Item CSS Selector (optional)</label>
-              <input type="text" id="item-selector" placeholder="e.g. article.product_pod" />
-            </div>
-            <div class="field grow">
-              <label for="next-selector">Next Page Link Selector (optional)</label>
-              <input type="text" id="next-selector" placeholder="e.g. li.next a" />
-            </div>
+          <!-- Inline Save Recipe Popover (no prompt()) -->
+          <div id="save-popover" class="inline-popover hidden">
+            <input type="text" id="preset-name" placeholder="Recipe name (e.g. Books Catalog)" maxlength="80" />
+            <button type="button" id="btn-confirm-save" class="btn btn-primary btn-sm">Save</button>
+            <button type="button" id="btn-cancel-save" class="btn btn-ghost btn-sm">Cancel</button>
           </div>
 
-          <div class="field">
-            <div class="field-header">
-              <label>Custom Extraction Fields <span class="muted">(CSS selector or selector@attr like <code>a@href</code>, <code>img@src</code>)</span></label>
-              <button type="button" id="btn-add-field" class="btn btn-ghost btn-sm">+ Add Field</button>
+          <!-- Collapsible Custom CSS Rules Drawer -->
+          <div id="rules-drawer" class="rules-drawer hidden">
+            <div class="rules-grid">
+              <div class="field">
+                <label for="item-selector">Repeating Item Selector</label>
+                <input type="text" id="item-selector" class="mono" placeholder="e.g. article.product_pod" />
+              </div>
+              <div class="field">
+                <label for="next-selector">Next Page Link Selector</label>
+                <input type="text" id="next-selector" class="mono" placeholder="e.g. li.next a" />
+              </div>
             </div>
-            <div id="fields-container" class="fields-list"></div>
+            <div class="field" style="margin-top:10px;">
+              <div class="field-head">
+                <label>Field Rules <span class="muted">(CSS selector or selector@attr like a@href)</span></label>
+                <button type="button" id="btn-add-field" class="btn btn-ghost btn-xs">+ Add Field</button>
+              </div>
+              <div id="fields-container" class="fields-list"></div>
+            </div>
           </div>
-
-          <div class="form-footer">
-            <label class="checkbox-label">
-              <input type="checkbox" id="respect-robots" checked />
-              Respect <code>robots.txt</code>
-            </label>
-            <div class="actions">
-              <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
-              <button type="submit" id="btn-run" class="btn btn-primary">▶ Run Scrape</button>
-            </div>
+          <!-- Inline Error Banner -->
+          <div id="error-banner" class="error-banner hidden" role="alert">
+            <span id="error-text"></span>
+            <button type="button" id="btn-close-error" class="icon-btn" aria-label="Dismiss error">×</button>
           </div>
         </form>
       </section>
 
-      <section id="results-card" class="card hidden">
-        <div class="card-head">
-          <div>
-            <h2 id="res-title">Scrape Results</h2>
-            <p id="res-meta" class="muted"></p>
+      <!-- Empty / Quick-Start State -->
+      <section id="empty-state" class="panel empty-panel">
+        <div class="empty-copy">
+          <h1>Extract structured data from any webpage</h1>
+          <p>Paste a URL above and click <strong>Extract</strong>—HarvestLab automatically detects repeating product/article lists, reads clean articles with Trafilatura, and pulls tables, emails, links, and images without requiring CSS selectors.</p>
+          <div class="sample-bar">
+            <span class="muted">Try a live sample:</span>
+            <button type="button" class="sample-btn" data-sample-url="/demo" data-sample-mode="auto">Offline Demo Page</button>
+            <button type="button" class="sample-btn" data-sample-url="https://books.toscrape.com/" data-sample-mode="auto">Books Catalog</button>
+            <button type="button" class="sample-btn" data-sample-url="https://quotes.toscrape.com/" data-sample-mode="auto">Quotes Directory</button>
+            <button type="button" class="sample-btn" data-sample-url="https://example.com/" data-sample-mode="article">Example.com</button>
           </div>
-          <div class="actions">
-            <a id="dl-json" class="btn btn-ghost btn-sm" href="#">⬇ JSON</a>
-            <a id="dl-csv" class="btn btn-ghost btn-sm" href="#">⬇ CSV</a>
-            <a id="dl-md" class="btn btn-ghost btn-sm" href="#">⬇ Markdown</a>
+        </div>
+      </section>
+
+      <!-- Results Workbench -->
+      <section id="results-panel" class="panel results-panel hidden">
+        <div class="results-head">
+          <div>
+            <h2 id="res-title">Extraction Result</h2>
+            <p id="res-meta" class="mono-meta"></p>
+          </div>
+          <div class="export-bar">
+            <button type="button" id="btn-copy-excel" class="btn btn-ghost btn-sm">Copy for Excel</button>
+            <a id="dl-csv" class="btn btn-ghost btn-sm" href="#">CSV</a>
+            <a id="dl-md" class="btn btn-ghost btn-sm" href="#">Markdown</a>
+            <a id="dl-json" class="btn btn-ghost btn-sm" href="#">JSON</a>
           </div>
         </div>
 
-        <div class="tabs" id="result-tabs">
-          <button class="tab active" data-tab="records">Records (<span id="cnt-records">0</span>)</button>
-          <button class="tab" data-tab="tables">Tables (<span id="cnt-tables">0</span>)</button>
-          <button class="tab" data-tab="links">Links (<span id="cnt-links">0</span>)</button>
-          <button class="tab" data-tab="images">Images (<span id="cnt-images">0</span>)</button>
-          <button class="tab" data-tab="text">Text & Meta</button>
-          <button class="tab" data-tab="json">Raw JSON</button>
+        <div class="kpi-strip" id="kpi-strip"></div>
+
+        <div class="tabs-bar">
+          <div class="tabs" id="result-tabs">
+            <button class="tab active" data-tab="lists">Smart Lists / Records (<span id="cnt-lists">0</span>)</button>
+            <button class="tab" data-tab="article">Clean Article</button>
+            <button class="tab" data-tab="tables">Tables (<span id="cnt-tables">0</span>)</button>
+            <button class="tab" data-tab="links">Links &amp; Contacts (<span id="cnt-links">0</span>)</button>
+            <button class="tab" data-tab="images">Images (<span id="cnt-images">0</span>)</button>
+            <button class="tab" data-tab="json">Raw JSON</button>
+          </div>
+          <input type="search" id="table-filter" class="table-filter" placeholder="Filter rows…" />
         </div>
 
         <div id="tab-content" class="tab-content"></div>
@@ -118,7 +178,32 @@
     </main>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <!-- Visual Element Picker Modal -->
+  <div id="picker-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Visual Element Picker">
+    <div class="modal-backdrop" id="picker-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Visual Element Picker</h3>
+          <p class="muted">Click any item, headline, price, or link on the page below to generate its CSS selector.</p>
+        </div>
+        <button type="button" id="btn-close-picker" class="icon-btn" aria-label="Close">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="picker-toolbar">
+        <div id="picked-info" class="picked-info">Hover and click an element in the preview below…</div>
+        <div id="picked-actions" class="picked-actions hidden">
+          <button type="button" id="btn-use-container" class="btn btn-ghost btn-sm">Set Repeating Card</button>
+          <input type="text" id="picked-field-name" placeholder="Field name (e.g. price)" />
+          <button type="button" id="btn-add-picked-field" class="btn btn-primary btn-sm">+ Add Field</button>
+        </div>
+      </div>
+      <iframe id="picker-frame" class="picker-frame" sandbox="allow-scripts" title="Visual page picker"></iframe>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <script src="/app.js"></script>
 </body>
 </html>

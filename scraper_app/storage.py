@@ -1,11 +1,11 @@
-"""SQLite persistence for scraper presets and scrape history."""
+"""SQLite persistence for scraper presets (recipes) and scrape history."""
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from datetime import datetime
 import json
 import sqlite3
+from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -40,11 +40,12 @@ class ScraperStore:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
                     url TEXT NOT NULL,
+                    mode TEXT NOT NULL DEFAULT 'auto',
                     item_selector TEXT NOT NULL DEFAULT '',
                     fields_json TEXT NOT NULL DEFAULT '{}',
                     next_page_selector TEXT NOT NULL DEFAULT '',
                     max_pages INTEGER NOT NULL DEFAULT 1,
-                    delay_seconds REAL NOT NULL DEFAULT 0.5,
+                    delay_seconds REAL NOT NULL DEFAULT 0.4,
                     respect_robots INTEGER NOT NULL DEFAULT 1,
                     created_at TEXT NOT NULL
                 );
@@ -64,6 +65,9 @@ class ScraperStore:
                 );
                 """
             )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(presets)").fetchall()}
+            if "mode" not in cols:
+                conn.execute("ALTER TABLE presets ADD COLUMN mode TEXT NOT NULL DEFAULT 'auto'")
 
     # ── Presets ─────────────────────────────────────────────────────────────
 
@@ -92,18 +96,19 @@ class ScraperStore:
                 cur = conn.execute(
                     """
                     INSERT INTO presets (
-                        name, url, item_selector, fields_json, next_page_selector,
+                        name, url, mode, item_selector, fields_json, next_page_selector,
                         max_pages, delay_seconds, respect_robots, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         name,
                         url,
+                        str(data.get("mode", "auto")),
                         str(data.get("item_selector", "")).strip(),
                         json.dumps(fields),
                         str(data.get("next_page_selector", "")).strip(),
                         max(1, int(data.get("max_pages", 1))),
-                        max(0.0, float(data.get("delay_seconds", 0.5))),
+                        max(0.0, float(data.get("delay_seconds", 0.4))),
                         1 if data.get("respect_robots", True) else 0,
                         now,
                     ),
@@ -125,6 +130,7 @@ class ScraperStore:
             "id": row["id"],
             "name": row["name"],
             "url": row["url"],
+            "mode": row["mode"],
             "item_selector": row["item_selector"],
             "fields": json.loads(row["fields_json"]),
             "next_page_selector": row["next_page_selector"],
@@ -140,7 +146,11 @@ class ScraperStore:
         self, config_dict: dict[str, Any], result: dict[str, Any]
     ) -> dict[str, Any]:
         now = _now_iso()
-        title = (result.get("metadata") or {}).get("title", "")
+        title = (result.get("article") or {}).get("title") or (result.get("metadata") or {}).get("title", "")
+        rec_count = len(result.get("records") or [])
+        if rec_count == 0 and (result.get("auto_lists") or []):
+            rec_count = len(result["auto_lists"][0].get("items") or [])
+
         with self._connect() as conn:
             cur = conn.execute(
                 """
@@ -153,7 +163,7 @@ class ScraperStore:
                     result.get("url", ""),
                     title,
                     int(result.get("pages_scraped", 0)),
-                    len(result.get("records") or []),
+                    rec_count,
                     len(result.get("links") or []),
                     len(result.get("tables") or []),
                     float(result.get("total_elapsed_ms", 0)),
@@ -167,7 +177,7 @@ class ScraperStore:
                 "url": result.get("url", ""),
                 "title": title,
                 "pages_scraped": int(result.get("pages_scraped", 0)),
-                "records_count": len(result.get("records") or []),
+                "records_count": rec_count,
                 "links_count": len(result.get("links") or []),
                 "tables_count": len(result.get("tables") or []),
                 "elapsed_ms": float(result.get("total_elapsed_ms", 0)),

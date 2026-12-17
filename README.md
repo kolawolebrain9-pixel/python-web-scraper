@@ -1,65 +1,37 @@
-# Python Web Scraper (ScrapeCraft)
+# HarvestLab — Smart Python Web Scraper
 
-A versatile general-purpose Python web scraper featuring both a **modern Web UI** and a **CLI**, powered by `requests`, `BeautifulSoup`, and SQLite.
+A modern web data-extraction workbench built with **FastAPI**, **Trafilatura**, **BeautifulSoup + lxml**, and a **Swiss Data Lab** web UI—designed for both non-technical users (zero-selector auto-detection and click-to-pick elements) and developers (CSS `@attr` rules, pagination, REST API, and CLI).
 
 ## Features
 
-- **Dual Interface**: Point-and-click **Web UI** (`python3 app.py web`) and scriptable **CLI** (`python3 app.py scrape ...`).
-- **Auto-Extraction Mode**: Automatically extracts page metadata, Open Graph tags, headings, internal/external links, images, HTML tables, and clean readable text from any URL.
-- **Custom CSS Selector Rules**: Define repeating item containers (`--item`) and field rules supporting both text and attributes (`selector@attr`, e.g., `a@href`, `img@src`, `h3 a@title`).
-- **Multi-Page Pagination**: Follow next-page links across up to 50 pages with configurable polite delays.
-- **Polite Crawling**: Built-in `robots.txt` check (can be toggled), custom User-Agent, and strict HTTP(S) URL validation.
-- **Presets & History**: Save reusable scraper presets and browse/re-export past runs stored in SQLite.
-- **Multiple Export Formats**: Export to **JSON**, **CSV**, or **Markdown** reports from both the Web UI and CLI.
+- **Smart Repeating-List Auto-Detection**: Paste any product directory, job board, or listing page and HarvestLab automatically detects repeating cards/items (`title`, `price`, `link`, `image`) with **zero CSS selectors required**.
+- **Visual Element Picker**: Click **"Pick Visually"** to inspect a sanitized live snapshot of the page and click any card, headline, or price to generate its CSS rule automatically.
+- **Clean Article Reader (Trafilatura)**: Strips navigation, cookie banners, and footers to extract clean Markdown/text with author, date, word count, and reading time.
+- **Contact & Signal Discovery**: Automatically extracts emails, social links, HTML tables, links, and images.
+- **Multi-Page Pagination & `robots.txt`**: Auto-follows `rel="next"` / `.next` pagination links (or custom selectors) with polite rate-limiting and `robots.txt` compliance, plus optional **Playwright** JS rendering.
+- **1-Click Export**: Copy directly as TSV for Excel/Google Sheets, or download CSV, Markdown, and JSON.
 
-## Installation
+## Quick Start
 
 ```bash
 git clone https://github.com/kolawolebrain9-pixel/python-web-scraper.git
 cd python-web-scraper
-pip install -r requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py web
 ```
 
-## Usage
+Opens at `http://127.0.0.1:8001` (Swagger API docs at `http://127.0.0.1:8001/docs`).
 
-### 1. Launch Web UI
-
-```bash
-python3 app.py web
-# Opens http://127.0.0.1:8001
-```
-
-### 2. CLI Scraping
-
-Auto-extract a page as Markdown:
+### CLI Examples
 
 ```bash
-python3 app.py scrape https://example.com --format md -o report.md
-```
-
-Extract structured records across multiple pages into CSV:
-
-```bash
-python3 app.py scrape https://books.toscrape.com/ \
-  --item "article.product_pod" \
-  --field "title=h3 a@title" \
-  --field "price=.price_color" \
-  --field "link=h3 a@href" \
-  --next-page "li.next a" \
-  --max-pages 3 \
-  --delay 0.5 \
-  --format csv \
-  -o books.csv
-```
-
-View saved scrape history:
-
-```bash
-python3 app.py history
+.venv/bin/python app.py article https://example.com -o article.md
+.venv/bin/python app.py scrape https://books.toscrape.com/ --auto-paginate --max-pages 2 --format csv -o books.csv
 ```
 
 ## Running Tests
 
 ```bash
-python3 -m unittest discover -s tests -v
+.venv/bin/pytest -v
 ```
